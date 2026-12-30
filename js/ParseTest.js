@@ -72,36 +72,57 @@ function parseTest(test) {
  */
 function generateTest(segment, isInput) {
     let target = document.getElementById("task-container");
-    let piece;
     if (isInput) {
-        piece = document.createElement("input");
+        let piece = document.createElement("input");
         piece.setAttribute("class", "test_part orpho");
         piece.setAttribute("value", segment);
         piece.setAttribute("title", "Здесь надо напечатать необходимую букву или пробел. Троеточие уберётся автоматически.");
         piece.style.width = segment.length * 20 + 'px';
+        target.appendChild(piece);
     } else {
-        piece = document.createElement("label");
-        piece.setAttribute("class", "test_part normal_words");
-        piece.textContent = br(segment, target);
+        appendTextWithLineBreaks(segment, target);
     }
-    target.appendChild(piece);
 }
 
-function br(text, target) {
-    let index = text.indexOf("%");
-    if (index!=-1) {
-        let before = text.substring(0, index);
-        let after = text.substring(index+1, text.length+1);
-        let lableBefore = document.createElement("label");
-        lableBefore.textContent = before;
-        target.appendChild(lableBefore);
-        let br = document.createElement("br");
-        target.appendChild(br);
-        return(after);
-    } else {
-        return text;
+/**
+ * Добавляет текстовый фрагмент с разбиением по строкам
+ * @param {string} text - исходный фрагмент текста
+ * @param {*} target - контейнер, в который добавляются элементы
+ */
+function appendTextWithLineBreaks(text, target) {
+    let lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+        if (i > 0) {
+            let lineBreak = document.createElement("br");
+            lineBreak.setAttribute("class", "test_part");
+            target.appendChild(lineBreak);
+        }
+        if (lines[i].length > 0) {
+            let piece = document.createElement("label");
+            piece.setAttribute("class", "test_part normal_words");
+            piece.textContent = lines[i];
+            target.appendChild(piece);
+        }
     }
 }
+
+/**
+ * Добавляет один символ результата или перенос строки в контейнер результатов
+ * @param {*} target - контейнер результатов
+ * @param {string} symbol - символ для отображения
+ * @param {string} className - CSS-класс элемента label
+ */
+function appendResultSymbol(target, symbol, className) {
+    if (symbol === "\n") {
+        target.appendChild(document.createElement("br"));
+        return;
+    }
+    let label = document.createElement("label");
+    label.setAttribute("class", className);
+    label.textContent = symbol;
+    target.appendChild(label);
+}
+
 /**
  * Генерирует результаты
  * @param {*} usersLetter - вариант пользователя
@@ -111,25 +132,8 @@ function br(text, target) {
 function generateResults(usersLetter, correctLetter, isInvalid) {
     let usersTarget = document.getElementById("user_results");
     let answersTarget = document.getElementById("correctAnswers");
-    let user;
-    let correct;
-    if (isInvalid) {
-        user = document.createElement("label");
-        user.setAttribute("class", "disastrous");
-        user.textContent = br(usersLetter, usersTarget);
-        correct = document.createElement("label");
-        correct.setAttribute("class", "properly");
-        correct.textContent = br(correctLetter, answersTarget);
-    } else {
-        user = document.createElement("label");
-        user.setAttribute("class", "normal");
-        user.textContent = br(usersLetter, usersTarget);;
-        correct = document.createElement("label");
-        correct.setAttribute("class", "normal");
-        correct.textContent = br(correctLetter, answersTarget);
-    }
-    usersTarget.appendChild(user);
-    answersTarget.appendChild(correct);
+    appendResultSymbol(usersTarget, usersLetter, isInvalid ? "disastrous" : "normal");
+    appendResultSymbol(answersTarget, correctLetter, isInvalid ? "properly" : "normal");
 }
 /**
  * Создаёт описание к результатам
@@ -166,8 +170,11 @@ function takeData() {
     let sourses = document.getElementsByClassName("test_part");
     let edited = ``;
     for (let sourse of sourses) {
-        if (sourse.tagName.toLowerCase() == "label") {
+        let tagName = sourse.tagName.toLowerCase();
+        if (tagName == "label") {
             edited += sourse.textContent;
+        } else if (tagName == "br") {
+            edited += "\n";
         } else {
             edited += sourse.value;
         }
@@ -189,35 +196,26 @@ function deleteThreeDots(test) {
  * @param {*} full - правильный вариант
  */
 function comparison(edited, full) {
+    edited = edited.replace(/\r\n/g, "\n");
+    full = full.replace(/\r\n/g, "\n");
     let index = 0;
     let mistake = 0;
     let test;
-    if (edited.length > full.lenght) {
-        test = edited
+    if (edited.length > full.length) {
+        test = edited;
     } else {
         test = full;
     }
     while (index < test.length) {
-        let HaveBr = false
         let correctLetter = full.substring(index, index + 1);
         let usersLetter = edited.substring(index, index + 1);
-        if (correctLetter=="%") {
-            generateResults("%", "%", false);
-            correctLetter = full.substring(index + 1, index + 2);
-            usersLetter = edited.substring(index + 1, index + 2);
-            HaveBr = true
-        }
-        if (usersLetter==correctLetter) {
+        if (usersLetter == correctLetter) {
             generateResults(usersLetter, correctLetter, false);
         } else {
             generateResults(usersLetter, correctLetter, true);
-            mistake +=1
+            mistake += 1;
         }
-        if (HaveBr==true) {
-            index += 1
-            HaveBr = false
-        }
-        index += 1;   
+        index += 1;
     }
     return mistake;
 }
